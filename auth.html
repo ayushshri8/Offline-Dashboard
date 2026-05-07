@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Offline Dashboard</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-wrapper">
+
+    <!-- Brand -->
+    <div class="auth-brand">
+      <h1>Offline Dashboard</h1>
+      <p>Your personal workspace, always available.</p>
+    </div>
+
+    <!-- Card -->
+    <div class="auth-card">
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+        <button class="auth-tab" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Error / Success message -->
+      <div id="authMsg" class="auth-msg hidden"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="auth-field">
+          <label>Username</label>
+          <input type="text" id="loginUser" placeholder="Enter your username" autocomplete="username" />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="pass-toggle" onclick="togglePass('loginPass', this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="auth-btn">Login →</button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="auth-field">
+          <label>Username</label>
+          <input type="text" id="regUser" placeholder="Choose a username" autocomplete="username" />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="regPass" placeholder="Create a password (min 4 chars)" autocomplete="new-password" />
+            <button type="button" class="pass-toggle" onclick="togglePass('regPass', this)">👁</button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label>Confirm Password</label>
+          <div class="pass-wrap">
+            <input type="password" id="regPassConfirm" placeholder="Repeat your password" autocomplete="new-password" />
+            <button type="button" class="pass-toggle" onclick="togglePass('regPassConfirm', this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="auth-btn">Create Account →</button>
+      </form>
+
+    </div>
+
+    <p class="auth-footer">All data stays in your browser. No server. No tracking.</p>
+
+  </div>
+
+  <script>
+    // ── If already logged in, skip to dashboard ──
+    if (sessionStorage.getItem('auth_user')) {
+      window.location.href = 'index.html';
+    }
+
+    // ── Simple djb2 hash (no plain-text passwords) ──
+    function hashPass(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = (h * 33) ^ str.charCodeAt(i);
+      return (h >>> 0).toString(16);
+    }
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem('auth_users')) || [];
+    }
+
+    // ── Tab switch ──
+    function switchTab(tab) {
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.querySelectorAll('.auth-tab').forEach((b, i) =>
+        b.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'))
+      );
+      showMsg('', '');
+    }
+
+    // ── Message helper ──
+    function showMsg(text, type) {
+      const el = document.getElementById('authMsg');
+      el.textContent = text;
+      el.className = 'auth-msg' + (text ? ' ' + type : ' hidden');
+    }
+
+    // ── Password visibility toggle ──
+    function togglePass(id, btn) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    }
+
+    // ── Login ──
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+
+      if (!username || !password) return showMsg('All fields are required.', 'error');
+
+      const user = getUsers().find(u => u.username === username && u.passHash === hashPass(password));
+      if (!user) return showMsg('Invalid username or password.', 'error');
+
+      sessionStorage.setItem('auth_user', JSON.stringify({ username }));
+      showMsg('Welcome back, ' + username + '! Redirecting…', 'success');
+      setTimeout(() => window.location.href = 'index.html', 800);
+    }
+
+    // ── Register ──
+    function handleRegister(e) {
+      e.preventDefault();
+      const username = document.getElementById('regUser').value.trim();
+      const password = document.getElementById('regPass').value;
+      const confirm  = document.getElementById('regPassConfirm').value;
+
+      if (!username || !password) return showMsg('All fields are required.', 'error');
+      if (password.length < 4)    return showMsg('Password must be at least 4 characters.', 'error');
+      if (password !== confirm)   return showMsg('Passwords do not match.', 'error');
+
+      const users = getUsers();
+      if (users.find(u => u.username === username)) return showMsg('Username already taken.', 'error');
+
+      users.push({ username, passHash: hashPass(password) });
+      localStorage.setItem('auth_users', JSON.stringify(users));
+
+      showMsg('Account created! You can now log in.', 'success');
+      setTimeout(() => switchTab('login'), 1000);
+    }
+  </script>
+
+</body>
+</html>

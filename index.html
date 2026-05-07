@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Dashboard</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="header-left">
+    <h1>⚡ Offline Dashboard</h1>
+    <span id="headerUser" class="header-user"></span>
+  </div>
+  <div class="header-right">
+    <button id="themeToggle">🌙</button>
+    <button id="logoutBtn" onclick="authLogout()">Logout</button>
+  </div>
+</header>
+
+<!-- ── Nav ── -->
+<nav>
+  <button onclick="showView('notes')">📝 Notes</button>
+  <button onclick="showView('todos')">✅ Todos</button>
+  <button onclick="showView('settings')">⚙️ Settings</button>
+</nav>
+
+<main>
+
+  <!-- ════════════════════════════════
+       NOTES VIEW
+  ════════════════════════════════ -->
+  <section id="notesView" class="view">
+    <h2>Notes</h2>
+    <div class="card">
+
+      <!-- Add note form -->
+      <div class="note-form">
+        <input id="noteTitle" placeholder="Note title…" />
+        <textarea id="noteBody" rows="3" placeholder="Note content (optional)…"></textarea>
+        <button class="btn-accent" onclick="addNote()">＋ Add Note</button>
+      </div>
+
+      <!-- Notes list rendered by JS -->
+      <div id="notesList" class="notes-list"></div>
+    </div>
+
+    <h3>Recently Viewed</h3>
+    <div id="recentList" class="recent-list"></div>
+  </section>
+
+  <!-- ════════════════════════════════
+       TODOS VIEW
+  ════════════════════════════════ -->
+  <section id="todosView" class="view hidden">
+    <h2>Todo List</h2>
+    <div class="card">
+
+      <!-- Add task row -->
+      <div class="input-row">
+        <input id="todoInput" placeholder="Add a task…" />
+        <button class="btn-accent" onclick="addTodo()">＋ Add Task</button>
+      </div>
+
+      <!-- Filter -->
+      <div class="filter-row">
+        <label for="filter">Filter:</label>
+        <select id="filter" onchange="renderTodos()">
+          <option value="all">All</option>
+          <option value="done">Completed</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+
+      <!-- Todo list rendered by JS -->
+      <div id="todoList" class="todo-list"></div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════
+       SETTINGS VIEW
+  ════════════════════════════════ -->
+  <section id="settingsView" class="view hidden">
+    <h2>Settings</h2>
+
+    <!-- User Info -->
+    <div class="card settings-user-card">
+      <div class="settings-avatar" id="settingsAvatar"></div>
+      <div class="settings-user-info">
+        <div class="settings-username" id="settingsUsername"></div>
+        <div class="settings-user-sub">Logged in this session</div>
+      </div>
+      <button class="settings-logout-btn" onclick="authLogout()">Logout</button>
+    </div>
+
+    <!-- Data Controls -->
+    <div class="card">
+      <p class="settings-section-label">Data &amp; Session</p>
+
+      <!-- Stats -->
+      <div class="settings-stats">
+        <div class="stat-box">
+          <span class="stat-num" id="statNotes">0</span>
+          <span class="stat-label">Notes</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="statTodos">0</span>
+          <span class="stat-label">Tasks</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-num" id="statDone">0</span>
+          <span class="stat-label">Completed</span>
+        </div>
+      </div>
+
+      <button class="settings-btn" onclick="clearSession()">🔄 Reset View State
+        <span class="settings-btn-sub">Resets active tab &amp; nav highlight</span>
+      </button>
+      <button class="settings-btn danger" onclick="clearAll()">🗑️ Delete My Data
+        <span class="settings-btn-sub">Permanently deletes all your notes &amp; tasks</span>
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<!-- ════════════════════════════════
+     EDIT NOTE MODAL
+════════════════════════════════ -->
+<div id="editModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Edit Note</h3>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <input type="hidden" id="editNoteId" />
+    <div class="modal-body">
+      <input id="editNoteTitle" placeholder="Note title…" />
+      <textarea id="editNoteBody" rows="5" placeholder="Note content…"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-save"   onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- ── Auth Guard ── -->
+<script>
+  (function () {
+    const user = JSON.parse(sessionStorage.getItem('auth_user'));
+    if (!user) { window.location.href = 'auth.html'; return; }
+
+    // Header badge
+    document.getElementById('headerUser').textContent = '👤 ' + user.username;
+
+    // Settings user card
+    const initial = user.username.charAt(0).toUpperCase();
+    document.getElementById('settingsAvatar').textContent   = initial;
+    document.getElementById('settingsUsername').textContent = user.username;
+  })();
+
+  function authLogout() {
+    sessionStorage.removeItem('auth_user');
+    window.location.href = 'auth.html';
+  }
+</script>
+
+<script src="./js/app.js"></script>
+
+<!-- ── Active nav highlight ── -->
+<script>
+  (function () {
+    const active = sessionStorage.getItem('activeView') || 'notes';
+    document.querySelectorAll('nav button').forEach(btn => {
+      if (btn.getAttribute('onclick').includes("'" + active + "'"))
+        btn.classList.add('active-nav');
+    });
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-nav'));
+        this.classList.add('active-nav');
+      });
+    });
+  })();
+</script>
+
+</body>
+</html>
