@@ -3,7 +3,6 @@
 A fully **offline-first**, **client-side only** personal productivity dashboard. No backend, no server, no external APIs. Everything runs and persists entirely inside the browser.
 
 ---
-
 ## 📁 Project Structure
 
 ```
