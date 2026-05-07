@@ -1,5 +1,4 @@
 // ===== LOGGER & TOAST =====
-
 function toast(msg, level = "info") {
   // Console log
   const tag = "[" + level.toUpperCase() + "]";
